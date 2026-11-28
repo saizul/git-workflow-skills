@@ -1,0 +1,47 @@
+#!/bin/sh
+# commit-msg: basic message checks without dependencies.
+# POSIX sh. From git-workflow-skills (git-hooks-setup), MIT.
+#
+# Settings (git config, all optional):
+#   git config hooks.subjectMax 72              # hard limit for the subject line
+#   git config hooks.conventionalCommits true   # require "type(scope): description"
+# For the full linter use: python3 path/to/commit_msg_lint.py "$1"
+set -u
+
+msg_file=$1
+max=$(git config --get hooks.subjectMax || echo 72)
+conventional=$(git config --bool --get hooks.conventionalCommits || echo false)
+
+# Drop comment lines and leading blank lines, as git does.
+body=$(grep -v '^#' "$msg_file" | sed '/./,$!d')
+subject=$(printf '%s\n' "$body" | sed -n 1p)
+line2=$(printf '%s\n' "$body" | sed -n 2p)
+
+if [ -z "$subject" ]; then
+	echo "commit-msg: empty commit message" >&2
+	exit 1
+fi
+
+case "$subject" in
+"Merge "* | "Revert \""* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+
+fail=0
+if [ "${#subject}" -gt "$max" ]; then
+	echo "commit-msg: subject is ${#subject} characters (max $max)" >&2
+	fail=1
+fi
+if [ -n "$line2" ]; then
+	echo "commit-msg: leave the second line empty (subject, blank line, body)" >&2
+	fail=1
+fi
+if [ "$conventional" = "true" ]; then
+	if ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^)]+\))?!?: .+'; then
+		echo "commit-msg: subject must be 'type(scope): description' (Conventional Commits)" >&2
+		fail=1
+	fi
+fi
+if [ "$fail" -ne 0 ]; then
+	echo "commit-msg: your message was kept in .git/COMMIT_EDITMSG (git commit -e -F .git/COMMIT_EDITMSG)" >&2
+fi
+exit "$fail"

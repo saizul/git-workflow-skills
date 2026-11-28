@@ -1,0 +1,4 @@
+# Hook scripts must keep LF endings or they fail with "bad interpreter" on Linux/macOS.
+skills/git-hooks-setup/assets/hooks/* text eol=lf
+*.sh text eol=lf
+*.py text eol=lf

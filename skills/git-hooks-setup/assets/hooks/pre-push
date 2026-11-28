@@ -1,0 +1,44 @@
+#!/bin/sh
+# pre-push: refuse direct pushes to protected branches and pushes of fixup!/squash!/WIP commits.
+# POSIX sh. From git-workflow-skills (git-hooks-setup), MIT.
+#
+# Settings (git config, all optional):
+#   git config hooks.protectedBranches "main master production"
+#   git config hooks.allowProtectedPush true    # e.g. for maintainers
+# Bypass once (the user's decision): git push --no-verify
+set -u
+
+remote=$1
+protected=$(git config --get hooks.protectedBranches || echo "main master")
+allow_protected=$(git config --bool --get hooks.allowProtectedPush || echo false)
+fail=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+	case "$local_sha" in
+	*[!0]*) ;;
+	*) continue ;; # branch deletion
+	esac
+	branch=${remote_ref#refs/heads/}
+	if [ "$allow_protected" != "true" ]; then
+		for p in $protected; do
+			if [ "$branch" = "$p" ]; then
+				echo "pre-push: direct push to protected branch '$branch' refused; open a pull request" >&2
+				fail=1
+			fi
+		done
+	fi
+	case "$remote_sha" in
+	*[!0]*) range="$remote_sha..$local_sha" ;;
+	*) range="$local_sha --not --remotes=$remote" ;;
+	esac
+	# shellcheck disable=SC2086
+	bad=$(git log --format='%h %s' $range 2>/dev/null | grep -E '^[0-9a-f]+ (fixup!|squash!|amend!|WIP( |:|$)|wip( |:|$))' || true)
+	if [ -n "$bad" ]; then
+		echo "pre-push: unfinished commits in $local_ref (squash them first):" >&2
+		printf '  %s\n' "$bad" >&2
+		fail=1
+	fi
+done
+
+
+exit "$fail"

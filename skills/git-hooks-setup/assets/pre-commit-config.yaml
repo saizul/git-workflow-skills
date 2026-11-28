@@ -1,0 +1,18 @@
+# Example .pre-commit-config.yaml for the pre-commit framework (https://pre-commit.com).
+# Copy to the repository root as .pre-commit-config.yaml, then: pre-commit install
+# Pin to the latest versions with: pre-commit autoupdate
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=5120"]
+      - id: detect-private-key
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks

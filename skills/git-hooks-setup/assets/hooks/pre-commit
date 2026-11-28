@@ -1,0 +1,62 @@
+#!/bin/sh
+# pre-commit: block conflict markers, sensitive files, likely secrets and large files.
+# POSIX sh, needs only git and grep. From git-workflow-skills (git-hooks-setup), MIT.
+#
+# Settings (git config, all optional):
+#   git config hooks.maxFileKb 5120        # largest staged file allowed, in KB
+#   git config hooks.allowSensitive true   # allow .env / key files (not recommended)
+# Bypass once (the user's decision): git commit --no-verify
+set -u
+set -f
+
+max_kb=$(git config --get hooks.maxFileKb || echo 5120)
+allow_sensitive=$(git config --bool --get hooks.allowSensitive || echo false)
+fail=0
+
+err() {
+	printf 'pre-commit: %s\n' "$1" >&2
+	fail=1
+}
+
+# 1. Leftover conflict markers in staged changes
+markers=$(git diff --cached --check 2>/dev/null | grep -i 'conflict marker' || true)
+if [ -n "$markers" ]; then
+	err "conflict markers staged:"
+	printf '  %s\n' "$markers" >&2
+fi
+
+# 2. Per-file checks: sensitive names and size
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+old_ifs=$IFS
+IFS='
+'
+for f in $files; do
+	name=${f##*/}
+	case "$name" in
+	*.example | *.sample | *.template | *.dist) ;;
+	.env | .env.* | *.env | id_rsa | id_dsa | id_ecdsa | id_ed25519 | *.pem | *.key | *.p12 | *.pfx | *.kdbx | *.tfstate | *.tfstate.* | .netrc | .pgpass | .htpasswd)
+		if [ "$allow_sensitive" != "true" ]; then
+			err "sensitive file staged: $f (git restore --staged '$f' and add it to .gitignore)"
+		fi
+		;;
+	esac
+	size=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+	if [ "$size" -gt $((max_kb * 1024)) ]; then
+		err "$f is $((size / 1024)) KB (limit ${max_kb} KB): use Git LFS or keep it out of git"
+	fi
+done
+IFS=$old_ifs
+
+# 3. Likely secrets in added lines (values are not printed)
+secret_re='(AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{50,}|glpat-[A-Za-z0-9_-]{20}|xox[abposr]-[A-Za-z0-9-]{10,}|(sk|rk)_live_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+hits=$(git diff --cached -U0 --no-color --diff-filter=ACMR |
+	grep -E '^\+' | grep -v '^+++ ' | grep -v 'gitleaks:allow' | grep -cE "$secret_re" || true)
+if [ "${hits:-0}" -gt 0 ]; then
+	err "$hits added line(s) look like secrets (keys/tokens). Remove them; rotate if they are real."
+fi
+
+if [ "$fail" -ne 0 ]; then
+	printf 'pre-commit: commit blocked. Fix the above, or bypass once with --no-verify.\n' >&2
+	exit 1
+fi
+exit 0

@@ -1,0 +1,17 @@
+# Fixture: a monorepo CODEOWNERS with typical mistakes (used by tests)
+*.sql                     @acme/dba
+
+/apps/web/                @acme/web
+/apps/mobile/             @acme/mobile
+
+/services/billing/        @acme/payments
+/services/auth/           @acme/identity @acme/security
+
+/packages/ui/             @acme/design-system
+/packages/                @acme/platform
+
+/legacy/                  @acme/old-team
+
+# cross-cutting
+*.sql                     @acme/dba
+/.github/                 @acme/devex

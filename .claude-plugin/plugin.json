@@ -1,0 +1,25 @@
+{
+  "name": "git-workflow-skills",
+  "displayName": "Git Workflow Skills",
+  "version": "0.1.0",
+  "description": "Agent Skills for everyday Git: commit messages, PR descriptions, branch cleanup, safe rebase/fixup/undo with the reflog, merge conflicts, secret and large-file history scans, CODEOWNERS audits and git hooks.",
+  "author": {
+    "name": "Saizul Amin",
+    "url": "https://github.com/saizul"
+  },
+  "homepage": "https://github.com/saizul/git-workflow-skills",
+  "repository": "https://github.com/saizul/git-workflow-skills",
+  "license": "MIT",
+  "keywords": [
+    "git",
+    "commit-message",
+    "pull-request",
+    "rebase",
+    "reflog",
+    "merge-conflicts",
+    "secret-scanning",
+    "codeowners",
+    "git-hooks",
+    "developer-tools"
+  ]
+}

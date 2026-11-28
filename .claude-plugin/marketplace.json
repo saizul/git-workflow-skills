@@ -1,0 +1,38 @@
+{
+  "name": "git-workflow-skills",
+  "description": "Agent Skills for everyday Git work: commits, PRs, branches, history, conflicts, secrets, CODEOWNERS and hooks.",
+  "owner": {
+    "name": "Saizul Amin",
+    "url": "https://github.com/saizul"
+  },
+  "plugins": [
+    {
+      "name": "git-workflow-skills",
+      "source": "./",
+      "description": "Commit messages, PR descriptions and self-review, branch cleanup, safe history rewriting and reflog undo, merge conflict resolution, secret and large-file history scans, CODEOWNERS audits and git hooks.",
+      "category": "development",
+      "tags": [
+        "git",
+        "commit-messages",
+        "pull-requests",
+        "rebase",
+        "merge-conflicts",
+        "reflog",
+        "secrets",
+        "codeowners",
+        "git-hooks",
+        "monorepo"
+      ],
+      "skills": [
+        "./skills/git-commit-message",
+        "./skills/git-pr-description",
+        "./skills/git-branch-cleanup",
+        "./skills/git-history-rewrite",
+        "./skills/git-merge-conflicts",
+        "./skills/git-history-scan",
+        "./skills/git-codeowners-audit",
+        "./skills/git-hooks-setup"
+      ]
+    }
+  ]
+}
